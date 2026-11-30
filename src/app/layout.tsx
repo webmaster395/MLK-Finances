@@ -12,7 +12,7 @@ const antonio = Antonio({
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600"],
 });
 
 const DESCRIPTION = "(Re)prendre le contrôle de mes finances : 6 samedis en visioconférence avec l'Église MLK.";

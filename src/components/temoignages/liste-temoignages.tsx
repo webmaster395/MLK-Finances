@@ -3,6 +3,7 @@ import { EtatVide } from "@/components/coquille/etat-vide";
 import { obtenirPersonne } from "@/lib/auth/personne";
 import { lireChoixSessions, lireMesTemoignages, lireTemoignages } from "@/lib/donnees/temoignages";
 import { formaterJourComplet } from "@/lib/format";
+import { EnteteTemoignages } from "./entete-temoignages";
 import { GalerieTemoignages } from "./galerie-temoignages";
 import { MonJournal } from "./mon-temoignage";
 import { OngletsTemoignages } from "./onglets-temoignages";
@@ -14,7 +15,7 @@ function initiales(nom: string) {
   return lettres.join("") || "?";
 }
 
-/** Page Témoignages : en-tête, sous-onglets « Mon journal » et « Partagés par tous ». Lit la base : à placer sous <Suspense>. */
+/** Page Témoignages : titre, sous-onglets « Mon journal » et « Partagés par tous ». Lit la base : à placer sous <Suspense>. */
 export async function ListeTemoignages() {
   const [personne, miens, partages, choixSessions] = await Promise.all([
     obtenirPersonne(),
@@ -39,7 +40,6 @@ export async function ListeTemoignages() {
           photoUrl: t.photoUrl,
           date: formaterJourComplet(t.creeLe),
           groupeCle: t.session?.id ?? "general",
-          groupeLibelle: t.session?.titre ?? "En général",
           groupeCourt: t.session?.court ?? "En général",
         }))}
       />
@@ -47,6 +47,10 @@ export async function ListeTemoignages() {
 
   return (
     <OngletsTemoignages
+      filtres={[...new Map(classes.map((t) => [t.session?.id ?? "general", t.session?.titre ?? "En général"]))].map(([cle, libelle]) => ({
+        cle,
+        libelle,
+      }))}
       choixSessions={choixSessions}
       prenom={personne.prenom.trim() || "vous"}
       nombreJournal={miens.length}
@@ -57,15 +61,17 @@ export async function ListeTemoignages() {
   );
 }
 
-/** Squelette pendant le chargement : l'en-tête et deux entrées en gris. */
+/** Squelette pendant le chargement : le titre et trois cartes en gris. */
 export function ListeTemoignagesChargement() {
   return (
-    <div className="flex flex-col gap-4" role="status" aria-live="polite">
+    <div className="flex flex-col gap-5" role="status" aria-live="polite">
       <span className="sr-only">Chargement des témoignages…</span>
-      <div className="h-72 rounded-[1.25rem] bg-black/10 motion-safe:animate-pulse" />
-      {[0, 1].map((i) => (
-        <div key={i} className="h-36 rounded-[1.25rem] bg-black/10 motion-safe:animate-pulse" />
-      ))}
+      <EnteteTemoignages />
+      <div className="accueil-zone grid gap-4 p-3 sm:p-6 md:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-64 rounded-[1.5rem] bg-black/10 motion-safe:animate-pulse" />
+        ))}
+      </div>
     </div>
   );
 }

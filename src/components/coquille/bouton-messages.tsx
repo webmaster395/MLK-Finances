@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Megaphone, X } from "lucide-react";
+import { useMessagesLus } from "@/components/messages/messages-lus";
 import type { Annonce } from "@/lib/donnees/annonces";
 
 const formaterDate = new Intl.DateTimeFormat("fr-FR", {
@@ -37,8 +38,11 @@ export function BoutonMessages({ messages = [] }: { messages?: Annonce[] }) {
     };
   }, [ouvert]);
 
+  const { estNonLu } = useMessagesLus();
   const nb = messages.length;
-  const libelle = nb > 0 ? `Messages de l'équipe (${nb})` : "Messages de l'équipe";
+  // La pastille ne compte que les messages pas encore marqués comme lus sur cet appareil
+  const nonLus = messages.filter((m) => estNonLu(m.id)).length;
+  const libelle = nonLus > 0 ? `Messages de l'équipe (${nonLus} non lu${nonLus > 1 ? "s" : ""})` : "Messages de l'équipe";
 
   return (
     <div ref={conteneur} className="relative">
@@ -51,12 +55,12 @@ export function BoutonMessages({ messages = [] }: { messages?: Annonce[] }) {
         className="relative flex size-11 items-center justify-center rounded-md text-noir transition-colors hover:bg-black/5 md:size-10"
       >
         <Megaphone aria-hidden className="size-5" strokeWidth={1.85} />
-        {nb > 0 ? (
+        {nonLus > 0 ? (
           <span
             aria-hidden
             className="absolute -right-0.5 -top-0.5 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold leading-none text-white"
           >
-            {nb}
+            {nonLus}
           </span>
         ) : null}
       </button>

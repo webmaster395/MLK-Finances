@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { PenLine, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { ContexteSessions, type ChoixSessions } from "./choix-sessions";
+import { EnteteTemoignages } from "./entete-temoignages";
+import { ContexteFiltreSession } from "./filtre-session";
 import { FormulaireTemoignage } from "./formulaire-temoignage";
 
 type Onglet = "journal" | "partages";
 
 /**
- * En-tête de la page Témoignages avec ses deux sous-onglets, puis le contenu choisi.
+ * Titre de la page, puis une zone avec les deux sous-onglets et le filtre par session, puis le contenu choisi.
  * Les deux vues restent montées : on ne perd rien (même un texte commencé) en changeant de sous-onglet.
  */
 export function OngletsTemoignages({
@@ -18,6 +20,7 @@ export function OngletsTemoignages({
   journal,
   partages,
   choixSessions,
+  filtres,
 }: {
   choixSessions: ChoixSessions;
   prenom: string;
@@ -25,9 +28,12 @@ export function OngletsTemoignages({
   nombrePartages: number;
   journal: React.ReactNode;
   partages: React.ReactNode;
+  /** Sessions qui ont au moins un témoignage partagé */
+  filtres: { cle: string; libelle: string }[];
 }) {
   const [actif, setActif] = useState<Onglet>("partages");
   const [ecriture, setEcriture] = useState(false);
+  const [session, setSession] = useState("tous");
   const formulaireVisible = ecriture && actif === "journal";
 
   const onglets = [
@@ -42,50 +48,55 @@ export function OngletsTemoignages({
 
   return (
     <ContexteSessions value={choixSessions}>
-    <div className="flex flex-col gap-4">
-      <section className="overflow-hidden rounded-[1.25rem] bg-[#0b0b10] text-white shadow-md" aria-labelledby="titre-temoignages">
-        <div className="grid gap-5 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-white/70">PAROLES DE PARTICIPANTS</p>
-            <h1 id="titre-temoignages" className="titre-charte mt-2 max-w-2xl text-3xl !leading-[1.05] !text-white sm:text-5xl">
-              Les expériences de ceux qui ont suivi le parcours
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
-              Les témoignages partagés par les participants et validés par l&apos;équipe. Vous aussi, écrivez ce qui vous a parlé.
-            </p>
-            <button type="button" onClick={basculerEcriture} aria-expanded={formulaireVisible} className="btn btn-accent mt-5 gap-2">
-              {formulaireVisible ? <X aria-hidden className="size-4" /> : <PenLine aria-hidden className="size-4" />}
-              {formulaireVisible ? "Fermer" : "Écrire un témoignage"}
-            </button>
-          </div>
-          <p className="hidden rounded-lg bg-white/10 p-4 lg:block">
-            <span className="titre-charte block text-4xl !leading-none !text-white">{nombrePartages}</span>
-            <span className="mt-1 block text-xs font-semibold text-white/70">
-              témoignage{nombrePartages > 1 ? "s" : ""} partagé{nombrePartages > 1 ? "s" : ""}
-            </span>
-          </p>
-        </div>
+    <ContexteFiltreSession value={session}>
+    <div className="flex flex-col gap-5">
+      <EnteteTemoignages
+        action={
+          <button type="button" onClick={basculerEcriture} aria-expanded={formulaireVisible} className="btn btn-principal w-full gap-2 sm:w-auto">
+            {formulaireVisible ? <X aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}
+            {formulaireVisible ? "Fermer" : "Écrire un témoignage"}
+          </button>
+        }
+      />
 
-        {/* Sous-onglets, au bas de l'en-tête */}
-        <div role="tablist" aria-label="Témoignages" className="flex border-t border-white/15 px-2 sm:px-6">
-          {onglets.map((o) => (
-            <button
-              key={o.cle}
-              type="button"
-              role="tab"
-              id={`onglet-${o.cle}`}
-              aria-selected={actif === o.cle}
-              aria-controls={`panneau-${o.cle}`}
-              onClick={() => setActif(o.cle)}
-              className={`min-h-12 flex-1 border-b-4 px-2 text-sm font-semibold transition sm:flex-none sm:px-5 ${
-                actif === o.cle ? "border-[#6b78f5] text-white" : "border-transparent text-white/70 hover:text-white"
-              }`}
-            >
-              {o.libelle}
-            </button>
-          ))}
+      <div className="accueil-zone flex flex-col gap-4 p-3 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label="Témoignages" className="flex flex-wrap gap-2">
+            {onglets.map((o) => (
+              <button
+                key={o.cle}
+                type="button"
+                role="tab"
+                id={`onglet-${o.cle}`}
+                aria-selected={actif === o.cle}
+                aria-controls={`panneau-${o.cle}`}
+                onClick={() => setActif(o.cle)}
+                className={`min-h-11 rounded-full px-5 text-sm font-semibold transition ${
+                  actif === o.cle ? "bg-accent text-white" : "text-noir hover:bg-black/5"
+                }`}
+              >
+                {o.libelle}
+              </button>
+            ))}
+          </div>
+          {actif === "partages" && filtres.length > 1 ? (
+            <label className="w-full sm:w-auto">
+              <span className="sr-only">Filtrer par session</span>
+              <select
+                value={session}
+                onChange={(e) => setSession(e.target.value)}
+                className="min-h-11 w-full rounded-full border border-black/15 bg-carte px-4 text-sm font-semibold text-noir sm:w-auto sm:max-w-xs"
+              >
+                <option value="tous">Toutes les sessions</option>
+                {filtres.map((f) => (
+                  <option key={f.cle} value={f.cle}>
+                    {f.libelle}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
-      </section>
 
       <div role="tabpanel" id="panneau-journal" aria-labelledby="onglet-journal" hidden={actif !== "journal"}>
         <div className="flex flex-col gap-4">
@@ -103,7 +114,9 @@ export function OngletsTemoignages({
       <div role="tabpanel" id="panneau-partages" aria-labelledby="onglet-partages" hidden={actif !== "partages"}>
         {partages}
       </div>
+      </div>
     </div>
+    </ContexteFiltreSession>
     </ContexteSessions>
   );
 }

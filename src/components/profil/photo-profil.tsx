@@ -62,12 +62,12 @@ export function PhotoProfil({
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <Avatar photoUrl={photoUrl} initiales={initiales} taille="size-28" texteTaille="text-5xl" />
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col items-center gap-4">
+      <Avatar photoUrl={photoUrl} initiales={initiales} taille="size-28" texteTaille="text-4xl" />
+      <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <label
-            className={`btn btn-accent min-h-10 cursor-pointer gap-2 px-4 text-sm ${occupe ? "pointer-events-none opacity-60" : ""}`}
+            className={`bouton-contour cursor-pointer gap-2 text-sm ${occupe ? "pointer-events-none opacity-60" : ""}`}
           >
             <Camera aria-hidden className="size-4" />
             {occupe ? "Envoi en cours…" : photoUrl ? "Changer ma photo" : "Ajouter une photo"}
@@ -86,14 +86,14 @@ export function PhotoProfil({
               type="button"
               onClick={surSuppression}
               disabled={occupe}
-              className="flex min-h-10 items-center gap-2 rounded-md border border-black/25 bg-white px-4 text-sm font-semibold text-noir hover:bg-black/5 disabled:opacity-60"
+              className="bouton-contour gap-2 text-sm disabled:opacity-60"
             >
               <Trash2 aria-hidden className="size-4" />
               Supprimer
             </button>
           ) : null}
         </div>
-        <p className="text-xs">JPG, PNG ou WebP, {PHOTO_TAILLE_MAX_OCTETS / (1024 * 1024)} Mo maximum.</p>
+        <p className="text-xs text-doux">JPG, PNG ou WebP, {PHOTO_TAILLE_MAX_OCTETS / (1024 * 1024)} Mo maximum.</p>
         {erreur ? (
           <p role="alert" className="rounded-md bg-orange/15 px-3 py-2 text-sm font-semibold text-[#8f3306]">
             {erreur}

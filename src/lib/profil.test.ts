@@ -1,7 +1,7 @@
 // Test des règles du profil : npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cheminPhoto, civiliteValide, trancheAgeValide, verifierPhoto } from "./auth/profil.ts";
+import { cheminPhoto, civiliteValide, trancheAgeValide, verifierPhoto, verifierProfil } from "./auth/profil.ts";
 
 test("la photo doit être une image légère JPG, PNG ou WebP", () => {
   assert.equal(verifierPhoto({ size: 500_000, type: "image/jpeg" }), null);
@@ -19,6 +19,15 @@ test("la civilité et la tranche d'âge ne prennent que les valeurs prévues", (
   assert.equal(trancheAgeValide("26_35"), true);
   assert.equal(trancheAgeValide("150_ans"), false);
   assert.equal(trancheAgeValide(""), false);
+});
+
+test("les informations du profil doivent être complètes", () => {
+  const bon = { civilite: "madame", prenom: "Léa", nom: "Martin", tranche_age: "26_35" };
+  assert.equal(verifierProfil(bon), null);
+  assert.match(verifierProfil({ ...bon, civilite: "" }) ?? "", /civilité/);
+  assert.match(verifierProfil({ ...bon, prenom: "" }) ?? "", /prénom/);
+  assert.match(verifierProfil({ ...bon, nom: "x".repeat(101) }) ?? "", /100 caractères/);
+  assert.match(verifierProfil({ ...bon, tranche_age: "150_ans" }) ?? "", /âge/);
 });
 
 test("la photo est rangée dans le dossier de la personne", () => {

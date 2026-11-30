@@ -1,10 +1,10 @@
-import { TitrePage } from "@/components/coquille/titre-page";
+import { EnteteMessages } from "@/components/messages/entete-messages";
 import { ListeMessagesChargement } from "@/components/messages/liste-messages";
 
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6">
-      <TitrePage titre="Messages" sousTitre="Les annonces et informations de l'équipe" />
+    <div className="page-douce flex flex-col gap-5">
+      <EnteteMessages />
       <ListeMessagesChargement />
     </div>
   );

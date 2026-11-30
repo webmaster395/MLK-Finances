@@ -21,6 +21,16 @@ export function trancheAgeValide(valeur: string) {
   return TRANCHES_AGE.some((t) => t.code === valeur);
 }
 
+export type SaisieProfil = { civilite: string; prenom: string; nom: string; tranche_age: string };
+
+/** Message d'erreur si les informations du profil ne sont pas acceptables, sinon null. */
+export function verifierProfil({ civilite, prenom, nom, tranche_age }: SaisieProfil): string | null {
+  if (!civiliteValide(civilite)) return "Indiquez votre civilité : Madame ou Monsieur.";
+  if (!prenom || !nom || prenom.length > 100 || nom.length > 100) return "Saisissez votre prénom et votre nom (100 caractères au maximum).";
+  if (!trancheAgeValide(tranche_age)) return "Choisissez votre tranche d'âge.";
+  return null;
+}
+
 // --- Photo de profil (mêmes limites que le seau « photos » de la base) ---
 export const PHOTO_TAILLE_MAX_OCTETS = 2 * 1024 * 1024; // 2 Mo
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

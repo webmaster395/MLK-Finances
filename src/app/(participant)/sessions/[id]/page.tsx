@@ -81,7 +81,7 @@ async function Detail({ params }: { params: PageProps<"/sessions/[id]">["params"
       </Link>
 
       {/* En-tête : titre, date, visioconférence */}
-      <header className="rounded-[1.25rem] bg-[#0b0b10] p-5 text-white shadow-md sm:p-8">
+      <header className="rounded-[1.25rem] bg-[#232544] p-5 text-white shadow-md sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[11px] font-semibold tracking-[0.18em] text-white/70">SESSION</p>
           <span className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-[0.06em] text-white">

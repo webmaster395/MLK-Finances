@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Participants — Administration" };
 
 export default function Page({ searchParams }: PageProps<"/admin/participants">) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="page-douce flex flex-col gap-5">
       <Suspense fallback={<ChargementListe />}>
         <ListeParticipants searchParams={searchParams} />
       </Suspense>

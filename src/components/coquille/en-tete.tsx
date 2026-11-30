@@ -16,8 +16,8 @@ export async function EnTete() {
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 sm:py-3 lg:px-8">
-      <p className="text-lg font-semibold text-noir sm:text-2xl">Bonjour {prenom}</p>
-      <div className="hidden flex-wrap items-center justify-end gap-2.5 md:flex">
+      <p className="salut-entete text-lg font-semibold text-noir sm:text-2xl">Bonjour {prenom}</p>
+      <div className="ml-auto hidden flex-wrap items-center justify-end gap-2.5 md:flex">
         <BoutonMessages messages={messages} />
         {promotion ? (
           <span className="rounded-full border border-black/25 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-noir">

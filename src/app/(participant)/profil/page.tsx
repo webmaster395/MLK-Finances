@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { GraduationCap } from "lucide-react";
-import { TitrePage } from "@/components/coquille/titre-page";
+import Link from "next/link";
+import { TitreDoux } from "@/components/coquille/titre-doux";
+import { FormulaireProfil } from "@/components/profil/formulaire-profil";
 import { PhotoProfil } from "@/components/profil/photo-profil";
 import { ProfilChargement } from "@/components/profil/profil-chargement";
 import { initiales } from "@/lib/auth/initiales";
-import { CIVILITES, TRANCHES_AGE } from "@/lib/auth/profil";
 import { lireProfil } from "@/lib/donnees/profil";
 import { PROMOTION } from "@/lib/promotion";
 
@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: "Mon profil" };
 
 export default function Page() {
   return (
-    <div className="flex flex-col gap-6">
-      <TitrePage titre="Profil" sousTitre="Vos informations" />
+    <div className="page-douce flex flex-col gap-6">
+      <TitreDoux titre="Mon profil" sousTitre="Vos informations et votre parcours, au même endroit." />
       {/* Le profil est propre à la personne connectée : sous <Suspense>. Le titre reste statique. */}
       <Suspense fallback={<ProfilChargement />}>
         <Contenu />
@@ -25,71 +25,32 @@ export default function Page() {
 
 async function Contenu() {
   const profil = await lireProfil();
-  const libelleCivilite = CIVILITES.find((c) => c.code === profil.civilite)?.libelle ?? "Non renseignée";
-  const libelleTrancheAge = TRANCHES_AGE.find((t) => t.code === profil.trancheAge)?.libelle ?? "Non renseignée";
-
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:items-start">
-      <div className="flex flex-col gap-4">
-        <section className="accueil-carte p-5 sm:p-6" aria-labelledby="titre-photo">
-          <h2 id="titre-photo" className="titre-charte mb-4 text-xl sm:text-2xl">
-            Ma photo
-          </h2>
-          <PhotoProfil
-            participantId={profil.id}
-            photoUrl={profil.photoUrl}
-            initiales={initiales(profil.prenom, profil.nom, profil.email)}
-          />
-        </section>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-8">
+      <section className="accueil-zone flex flex-col items-center p-6 text-center">
+        <PhotoProfil participantId={profil.id} photoUrl={profil.photoUrl} initiales={initiales(profil.prenom, profil.nom, profil.email)} />
+        <h2 className="titre-simple mt-5 text-2xl [overflow-wrap:anywhere]">{`${profil.prenom} ${profil.nom}`.trim() || "Nom à renseigner"}</h2>
+        <div className="mt-6 w-full border-t border-black/10 pt-5 text-left">
+          <p className="text-sm text-doux">Ma formation</p>
+          <p className="titre-simple mt-2 text-lg">Parcours Finances</p>
+          <p className="mt-1 text-sm text-doux first-letter:uppercase">{PROMOTION}</p>
+          <Link href="/sessions" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
+            Voir mes sessions →
+          </Link>
+        </div>
+      </section>
 
-        <section className="accueil-carte p-5 sm:p-6" aria-labelledby="titre-infos">
-          <h2 id="titre-infos" className="titre-charte mb-4 text-xl sm:text-2xl">
-            Mes informations
-          </h2>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-black/15 bg-white/40 px-4 py-3">
-              <dt className="text-xs font-semibold">Civilité</dt>
-              <dd className="mt-1 text-sm font-semibold text-noir sm:text-base">{libelleCivilite}</dd>
-            </div>
-            <div className="rounded-lg border border-black/15 bg-white/40 px-4 py-3">
-              <dt className="text-xs font-semibold">Tranche d&apos;âge</dt>
-              <dd className="mt-1 text-sm font-semibold text-noir sm:text-base">{libelleTrancheAge}</dd>
-            </div>
-            <div className="rounded-lg border border-black/15 bg-white/40 px-4 py-3">
-              <dt className="text-xs font-semibold">Prénom</dt>
-              <dd className="mt-1 text-sm font-semibold text-noir sm:text-base [overflow-wrap:anywhere]">
-                {profil.prenom || "Non renseigné"}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-black/15 bg-white/40 px-4 py-3">
-              <dt className="text-xs font-semibold">Nom</dt>
-              <dd className="mt-1 text-sm font-semibold text-noir sm:text-base [overflow-wrap:anywhere]">
-                {profil.nom || "Non renseigné"}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-black/15 bg-white/40 px-4 py-3 sm:col-span-2">
-              <dt className="text-xs font-semibold">Adresse e-mail</dt>
-              <dd className="mt-1 text-sm font-semibold text-noir sm:text-base [overflow-wrap:anywhere]">
-                {profil.email}
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-4 text-xs">
-            Vos informations personnelles sont en lecture seule. Contactez l&apos;équipe si une correction est nécessaire.
-          </p>
-        </section>
-      </div>
-
-      <section className="accueil-carte p-5 sm:p-6" aria-labelledby="titre-formation">
-        <h2 id="titre-formation" className="titre-charte mb-4 text-xl sm:text-2xl">
-          Ma formation
+      <section aria-labelledby="titre-infos">
+        <h2 id="titre-infos" className="titre-simple text-2xl">
+          Informations personnelles
         </h2>
-        <p className="flex items-center gap-3 font-semibold text-noir">
-          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-clair text-noir">
-            <GraduationCap className="size-5" />
-          </span>
-          MLK Parcours Finances — {PROMOTION}
-        </p>
+        <p className="mt-2 text-doux">Cliquez sur une information pour la modifier.</p>
+        <div className="mt-4">
+          <FormulaireProfil
+            valeurs={{ civilite: profil.civilite ?? "", prenom: profil.prenom, nom: profil.nom, tranche_age: profil.trancheAge ?? "" }}
+            email={profil.email}
+          />
+        </div>
       </section>
     </div>
   );

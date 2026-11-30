@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus, CalendarX, ChevronRight, Download, ExternalLink, EyeOff, FileText, Link2, Video } from "lucide-react";
+import { ArrowLeft, CalendarX, Download, ExternalLink, FileText, Link2, Plus } from "lucide-react";
 import { Champ } from "@/components/auth/champ";
 import { EtatVide } from "@/components/coquille/etat-vide";
+import { TitreDoux } from "@/components/coquille/titre-doux";
 import { TitrePage } from "@/components/coquille/titre-page";
-import { COULEUR_SEANCE } from "@/components/seances/couleur-seance";
 import { ajouterLien, creerSeance, modifierSeance, supprimerSeance, supprimerSupport } from "@/lib/admin/actions";
 import { isoVersParis } from "@/lib/admin/validation";
 import { lireSeanceAdmin, lireSeancesAdmin, type SeanceAdmin } from "@/lib/donnees/admin";
-import { formaterCreneau } from "@/lib/format";
+import { formaterCreneau, formaterHoraires, formaterJourComplet } from "@/lib/format";
 import { EnvoiSupport } from "./envoi-support";
 import { FormulaireAction } from "./formulaire-action";
 
@@ -83,62 +83,84 @@ function ChampsSeance({ seance }: { seance?: SeanceAdmin }) {
   );
 }
 
-/** Liste des sessions. Sous <Suspense>. */
+/** Liste des sessions, dans l'ordre du calendrier. Sous <Suspense>. */
 export async function ListeSeances() {
   const seances = await lireSeancesAdmin();
-  const aVenir = seances.filter((s) => !s.passee);
-  const passees = seances.filter((s) => s.passee).reverse();
-
-  const bloc = (titre: string, liste: typeof seances) =>
-    liste.length > 0 ? (
-      <section className="accueil-carte p-5 sm:p-6" aria-label={titre}>
-        <h2 className="titre-charte text-xl sm:text-2xl">
-          {titre} <span className="text-base">({liste.length})</span>
-        </h2>
-        <ul className="mt-2 divide-y divide-black/10">
-          {liste.map((s) => (
-            <li key={s.id}>
-              <Link href={`/admin/seances/${s.id}`} className="group flex items-center gap-3 py-3">
-                <span aria-hidden className="w-1.5 self-stretch rounded-full" style={{ background: COULEUR_SEANCE }} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold text-noir group-hover:underline [overflow-wrap:anywhere]">{s.titre}</span>
-                    {s.publie ? null : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-black/25 px-2 py-0.5 text-[11px] font-semibold">
-                        <EyeOff aria-hidden className="size-3.5" />
-                        Non publiée
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-1 block text-xs">
-                    {formaterCreneau(s.debut, s.fin)} · {s.documents} document{s.documents > 1 ? "s" : ""}
-                  </span>
-                  <span className="mt-0.5 flex items-center gap-1 text-xs">
-                    <Video aria-hidden className="size-3.5" />
-                    {s.avecLien ? "Lien de visioconférence renseigné" : "Lien de visioconférence à ajouter"}
-                  </span>
-                </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ) : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/admin/seances/nouvelle" className="btn btn-principal w-fit">
-        <CalendarPlus aria-hidden className="size-5" />
-        Nouvelle session
-      </Link>
+    <div className="flex flex-col gap-5">
+      <TitreDoux
+        titre="Sessions"
+        sousTitre="Gérez les contenus, les documents et la publication."
+        action={
+          <Link href="/admin/seances/nouvelle" className="btn btn-principal w-full gap-2 sm:w-auto">
+            <Plus aria-hidden className="size-4" />
+            Nouvelle session
+          </Link>
+        }
+      />
       {seances.length === 0 ? (
         <EtatVide icone={CalendarX} titre="Aucune session" texte="Créez une première session avec le bouton « Nouvelle session »." />
       ) : (
-        <>
-          {bloc("À venir", aVenir)}
-          {bloc("Passées", passees)}
-        </>
+        <div className="accueil-carte carte-bordee p-3 sm:p-5">
+          <table className="w-full text-left">
+            <thead className="hidden lg:table-header-group">
+              <tr className="bg-black/5 text-sm text-doux">
+                {["Session", "Date", "Documents", "Visioconférence", "Publication"].map((c) => (
+                  <th key={c} scope="col" className="px-4 py-4 font-normal">
+                    {c}
+                  </th>
+                ))}
+                <th scope="col" className="px-4 py-4">
+                  <span className="sr-only">Modifier</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/10">
+              {seances.map((s, i) => {
+                const date = formaterJourComplet(s.debut);
+                const horaires = formaterHoraires(s.debut, s.fin);
+                const documents = `${s.documents} document${s.documents > 1 ? "s" : ""}`;
+                const visio = (
+                  <span className={`etat ${s.avecLien ? "etat-vert" : "etat-orange"}`}>{s.avecLien ? "Lien renseigné" : "Lien à ajouter"}</span>
+                );
+                const publication = (
+                  <span className={`etat ${s.publie ? "etat-lilas" : "etat-orange"}`}>{s.publie ? "Publiée" : "Non publiée"}</span>
+                );
+                return (
+                  <tr key={s.id}>
+                    <td className="py-4 pl-1 pr-2 lg:pl-4">
+                      <span className="block text-sm text-doux">
+                        Session {i + 1}
+                        {s.passee ? " · terminée" : ""}
+                      </span>
+                      <span className="titre-simple block [overflow-wrap:anywhere]">{s.titre.replace(/^Session \d+\s*[—–-]\s*/i, "")}</span>
+                      <span className="mt-1 block text-sm text-doux lg:hidden">
+                        {date} · {horaires} · {documents}
+                      </span>
+                      <span className="mt-2 flex flex-wrap gap-2 lg:hidden">
+                        {visio}
+                        {publication}
+                      </span>
+                    </td>
+                    <td className="hidden px-4 py-4 lg:table-cell">
+                      <span className="block text-noir">{date}</span>
+                      <span className="block text-sm text-doux">{horaires}</span>
+                    </td>
+                    <td className="hidden px-4 py-4 text-noir lg:table-cell">{s.documents}</td>
+                    <td className="hidden px-4 py-4 lg:table-cell">{visio}</td>
+                    <td className="hidden px-4 py-4 lg:table-cell">{publication}</td>
+                    <td className="py-4 pr-1 text-right lg:pr-4">
+                      <Link href={`/admin/seances/${s.id}`} className="bouton-contour">
+                        Modifier<span className="sr-only"> : {s.titre}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
