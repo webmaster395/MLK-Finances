@@ -10,14 +10,16 @@ export async function MessageEquipe() {
 
   return (
     <section className="accueil-carte p-5 sm:p-6" aria-labelledby="titre-message">
-      <h2 id="titre-message" className="titre-charte flex items-center gap-2.5 text-xl sm:text-2xl">
-        <Megaphone aria-hidden className="size-5 text-accent" />
+      <h2 id="titre-message" className="titre-simple flex flex-col items-start gap-5 text-xl sm:text-2xl">
+        <span aria-hidden className="pastille-icone bg-accent-clair text-accent">
+          <Megaphone className="size-6" strokeWidth={1.5} />
+        </span>
         Message de l&apos;équipe
       </h2>
       {message ? (
         <div className="mt-3 flex flex-col gap-2">
           {message.titre ? <p className="text-base font-semibold text-noir [overflow-wrap:anywhere]">{message.titre}</p> : null}
-          <p className="whitespace-pre-line text-sm font-semibold leading-relaxed [overflow-wrap:anywhere]">{message.message}</p>
+          <p className="whitespace-pre-line leading-7 text-doux [overflow-wrap:anywhere]">{message.message}</p>
           <p className="text-xs">Publié le {formaterDate.format(new Date(message.cree_le))}</p>
           <Link href="/messages" className="mt-1 inline-block text-sm font-semibold text-noir underline underline-offset-2">
             Voir tous les messages →
@@ -34,8 +36,10 @@ export function MessageEquipeChargement() {
   return (
     <section className="accueil-carte p-5 sm:p-6" role="status" aria-live="polite">
       <span className="sr-only">Chargement du message…</span>
-      <h2 className="titre-charte flex items-center gap-2.5 text-2xl">
-        <Megaphone aria-hidden className="size-5 text-accent" />
+      <h2 className="titre-simple flex flex-col items-start gap-5 text-xl sm:text-2xl">
+        <span aria-hidden className="pastille-icone bg-accent-clair text-accent">
+          <Megaphone className="size-6" strokeWidth={1.5} />
+        </span>
         Message de l&apos;équipe
       </h2>
       <div className="mt-3 flex flex-col gap-2 motion-safe:animate-pulse">

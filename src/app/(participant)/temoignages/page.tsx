@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Témoignages" };
 
 export default function Page() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="page-douce flex flex-col gap-5">
       {/* Les données de la personne sont lues sous <Suspense>. */}
       <Suspense fallback={<ListeTemoignagesChargement />}>
         <ListeTemoignages />

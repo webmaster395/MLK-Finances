@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
 import { EtatVide } from "@/components/coquille/etat-vide";
+import { TitreDoux } from "@/components/coquille/titre-doux";
 import { changerRole } from "@/lib/admin/actions";
 import { nettoyerRecherche } from "@/lib/admin/validation";
 import { CIVILITES, TRANCHES_AGE, civiliteValide, trancheAgeValide } from "@/lib/auth/profil";
@@ -14,28 +15,9 @@ import { FormulaireAction } from "./formulaire-action";
 const libelleCivilite = (code: string | null) => CIVILITES.find((c) => c.code === code)?.libelle ?? null;
 const libelleAge = (code: string | null) => TRANCHES_AGE.find((x) => x.code === code)?.libelle ?? null;
 
-function PastilleAdmin() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
-      <ShieldCheck aria-hidden className="size-3.5" />
-      Admin
-    </span>
-  );
-}
-
 /** Repère « a écrit un témoignage » (affiché, ou en attente de validation). */
 function RepereTemoignage({ etat }: { etat: "valide" | "attente" }) {
-  return etat === "attente" ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-orange px-2.5 py-0.5 text-[11px] font-semibold text-noir">
-      <MessageCircle aria-hidden className="size-3.5" />
-      Témoignage à valider
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent-clair px-2.5 py-0.5 text-[11px] font-semibold text-noir">
-      <MessageCircle aria-hidden className="size-3.5" />
-      A témoigné
-    </span>
-  );
+  return etat === "attente" ? <span className="etat etat-orange">À valider</span> : <span className="etat etat-lilas">A témoigné</span>;
 }
 
 function Pastille({ nom }: { nom: string }) {
@@ -63,7 +45,7 @@ const LIEN_PAGE =
   "inline-flex min-h-11 items-center gap-1.5 rounded-[0.9rem] border border-black/25 bg-white px-4 text-sm font-semibold text-noir hover:bg-black/5";
 
 /**
- * Les personnes inscrites : en-tête avec chiffres et sous-onglets, recherche et filtres, cartes (24 par page).
+ * Les personnes inscrites : titre avec les chiffres, filtres, recherche, puis un tableau (24 par page).
  * Lit l'adresse et la base : sous <Suspense>.
  */
 export async function ListeParticipants({ searchParams }: { searchParams: Promise<{ [cle: string]: string | string[] | undefined }> }) {
@@ -96,34 +78,30 @@ export async function ListeParticipants({ searchParams }: { searchParams: Promis
     { cle: "attente" as const, libelle: "À valider", nombre: chiffres.aValider },
   ];
 
+  const participants = chiffres.inscrits - chiffres.admins;
+
   return (
-    <div className="flex flex-col gap-4">
-      <section className="overflow-hidden rounded-[1.25rem] bg-[#0b0b10] text-white shadow-md" aria-labelledby="titre-participants">
-        <div className="p-5 sm:p-8">
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-white/70">ADMINISTRATION</p>
-          <h1 id="titre-participants" className="titre-charte mt-2 text-3xl !leading-[1.05] !text-white sm:text-5xl">
-            Les participants
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-white/80 sm:text-base">
-            {chiffres.inscrits} personne{chiffres.inscrits > 1 ? "s" : ""} inscrite{chiffres.inscrits > 1 ? "s" : ""}, dont{" "}
-            {chiffres.admins} administrateur{chiffres.admins > 1 ? "s" : ""}.
-          </p>
-        </div>
-        <nav aria-label="Participants" className="flex border-t border-white/15 px-2 sm:px-6">
-          {onglets.map((o) => (
-            <Link
-              key={o.cle || "tous"}
-              href={adresse({ ...filtres, temoignage: o.cle })}
-              aria-current={filtres.temoignage === o.cle ? "page" : undefined}
-              className={`flex min-h-12 flex-1 items-center justify-center border-b-4 px-1 text-center text-xs font-semibold sm:flex-none sm:px-5 sm:text-sm ${
-                filtres.temoignage === o.cle ? "border-[#6b78f5] text-white" : "border-transparent text-white/70 hover:text-white"
-              }`}
-            >
-              {o.libelle} ({o.nombre})
-            </Link>
-          ))}
-        </nav>
-      </section>
+    <div className="flex flex-col gap-5">
+      <TitreDoux
+        titre="Participants"
+        sousTitre={`${chiffres.inscrits} compte${chiffres.inscrits > 1 ? "s" : ""} inscrit${chiffres.inscrits > 1 ? "s" : ""} · ${participants} participant${
+          participants > 1 ? "s" : ""
+        } · ${chiffres.admins} administrateur${chiffres.admins > 1 ? "s" : ""}`}
+      />
+      <nav aria-label="Participants" className="flex flex-wrap gap-2">
+        {onglets.map((o) => (
+          <Link
+            key={o.cle || "tous"}
+            href={adresse({ ...filtres, temoignage: o.cle })}
+            aria-current={filtres.temoignage === o.cle ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold ${
+              filtres.temoignage === o.cle ? "etat-lilas" : "bouton-contour text-sm"
+            }`}
+          >
+            {o.libelle} ({o.nombre})
+          </Link>
+        ))}
+      </nav>
 
       <Filtres
         temoignage={filtres.temoignage}
@@ -137,29 +115,61 @@ export async function ListeParticipants({ searchParams }: { searchParams: Promis
           <p className="text-sm font-semibold text-noir" aria-live="polite">
             {total} personne{total > 1 ? "s" : ""} · affichage de {debut} à {debut + personnes.length - 1}, par ordre alphabétique
           </p>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {personnes.map((p) => (
-              <li key={p.id}>
-                <Link href={`/admin/participants/${p.id}`} className="carte-survol accueil-carte group flex h-full items-start gap-3 p-4">
-                  <Pastille nom={p.nom} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold text-noir [overflow-wrap:anywhere]">{p.nom}</span>
-                    <span className="mt-0.5 block text-xs font-semibold">
-                      {[libelleCivilite(p.civilite), libelleAge(p.trancheAge)].filter(Boolean).join(" · ") || "Profil incomplet"}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-doux">Depuis le {formaterJourComplet(p.inscritLe)}</span>
-                    {p.role === "admin" || p.temoignage ? (
-                      <span className="mt-2 flex flex-wrap gap-1.5">
-                        {p.role === "admin" ? <PastilleAdmin /> : null}
-                        {p.temoignage ? <RepereTemoignage etat={p.temoignage} /> : null}
-                      </span>
-                    ) : null}
-                  </span>
-                  <ChevronRight aria-hidden className="carte-fleche mt-1 size-4 shrink-0" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {/* Sur petit écran, les colonnes de détail passent sous le nom */}
+          <div className="accueil-carte carte-bordee p-2 sm:p-5">
+            <table className="w-full text-left">
+              <thead className="hidden lg:table-header-group">
+                <tr className="bg-black/5 text-sm text-doux">
+                  {["Nom", "Civilité", "Âge", "Rôle", "Témoignage"].map((c) => (
+                    <th key={c} scope="col" className="px-4 py-4 font-normal">
+                      {c}
+                    </th>
+                  ))}
+                  <th scope="col" className="px-4 py-4">
+                    <span className="sr-only">Fiche</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/10">
+                {personnes.map((p) => {
+                  const civilite = libelleCivilite(p.civilite);
+                  const age = libelleAge(p.trancheAge);
+                  const role = p.role === "admin" ? "Admin" : "Participant";
+                  return (
+                    <tr key={p.id}>
+                      <td className="py-4 pl-2 pr-2 lg:pl-4">
+                        <span className="flex items-center gap-3">
+                          <Pastille nom={p.nom} />
+                          <span className="min-w-0">
+                            <span className="titre-simple block [overflow-wrap:anywhere]">{p.nom}</span>
+                            <span className="mt-1 block text-sm text-doux lg:hidden">
+                              {[civilite, age, role].filter(Boolean).join(" · ")}
+                            </span>
+                            {p.temoignage ? (
+                              <span className="mt-1.5 block lg:hidden">
+                                <RepereTemoignage etat={p.temoignage} />
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="hidden px-4 py-4 text-noir lg:table-cell">{civilite ?? "—"}</td>
+                      <td className="hidden px-4 py-4 text-noir lg:table-cell">{age ?? "—"}</td>
+                      <td className="hidden px-4 py-4 text-noir lg:table-cell">{role}</td>
+                      <td className="hidden px-4 py-4 lg:table-cell">
+                        {p.temoignage ? <RepereTemoignage etat={p.temoignage} /> : <span className="text-doux">—</span>}
+                      </td>
+                      <td className="py-4 pr-2 text-right lg:pr-4">
+                        <Link href={`/admin/participants/${p.id}`} className="bouton-contour">
+                          Voir<span className="sr-only"> la fiche de {p.nom}</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           {pages > 1 ? (
             <nav aria-label="Pages de la liste" className="flex items-center justify-between gap-3">
@@ -210,7 +220,7 @@ export async function FicheParticipant({ id }: { id: string }) {
         Tous les participants
       </Link>
 
-      <section className="rounded-[1.25rem] bg-[#0b0b10] p-5 text-white shadow-md sm:p-8">
+      <section className="rounded-[1.25rem] bg-[#232544] p-5 text-white shadow-md sm:p-8">
         <div className="flex items-center gap-4">
           <Pastille nom={nomComplet} />
           <div className="min-w-0">

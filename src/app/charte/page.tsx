@@ -4,9 +4,9 @@ import { Logo } from "@/components/logo";
 export const metadata: Metadata = { title: "Charte graphique" };
 
 const couleurs = [
-  { nom: "Bleu-violet", code: "#4953d6", classe: "bg-accent" },
-  { nom: "Bleu-violet clair", code: "#dfe3fd", classe: "bg-accent-clair" },
-  { nom: "Noir", code: "#0b0b10", classe: "bg-noir" },
+  { nom: "Bleu-violet", code: "#5b64c4", classe: "bg-accent" },
+  { nom: "Bleu-violet clair", code: "#e8eafb", classe: "bg-accent-clair" },
+  { nom: "Bleu nuit", code: "#232544", classe: "bg-noir" },
   { nom: "Texte", code: "#3b3d4f", classe: "bg-texte" },
   { nom: "Fond", code: "#eceefa", classe: "bg-fond border border-black/10" },
   { nom: "Alerte", code: "#e95609", classe: "bg-orange" },

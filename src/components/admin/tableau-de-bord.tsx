@@ -1,40 +1,28 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, CircleCheck, MessageCircle, Users, Video, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { TitreDoux } from "@/components/coquille/titre-doux";
 import { lireTableauDeBord } from "@/lib/donnees/admin";
-import { formaterCreneau, formaterJourComplet } from "@/lib/format";
+import { obtenirPersonne } from "@/lib/auth/personne";
+import { formaterHoraires, formaterJourComplet, partiesDate } from "@/lib/format";
 
-function Chiffre({ icone: Icone, valeur, libelle, href, alerte = false }: { icone: LucideIcon; valeur: number; libelle: string; href: string; alerte?: boolean }) {
+const CARTE = "accueil-carte carte-bordee p-5 sm:p-6";
+const jourSemaine = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
+
+function Chiffre({ libelle, valeur, detail, href }: { libelle: string; valeur: string; detail: string; href: string }) {
   return (
-    <Link href={href} className="carte-survol accueil-carte flex h-full flex-col gap-3 p-4 sm:p-5">
-      <span
-        aria-hidden
-        className={`flex size-11 items-center justify-center rounded-[0.9rem] text-noir ${alerte ? "bg-orange" : "bg-accent-clair"}`}
-      >
-        <Icone className="size-5" strokeWidth={1.85} />
+    <Link href={href} className={`${CARTE} carte-survol flex h-full flex-col`}>
+      <span className="flex items-center gap-1.5 text-doux">
+        {libelle}
+        <ArrowUpRight aria-hidden className="size-4 shrink-0" />
       </span>
-      <p>
-        <span className="titre-charte block text-4xl !leading-none">{valeur}</span>
-        <span className="mt-1 block text-sm font-semibold leading-snug">{libelle}</span>
-      </p>
+      <span className="titre-simple mt-5 text-4xl sm:text-5xl">{valeur}</span>
+      <span className="mt-2 text-sm text-doux">{detail}</span>
     </Link>
   );
 }
 
-function Panneau({ id, titre, lien, children }: { id: string; titre: string; lien?: { href: string; texte: string }; children: React.ReactNode }) {
-  return (
-    <section className="accueil-carte flex flex-col p-5 sm:p-6" aria-labelledby={id}>
-      <h2 id={id} className="titre-charte text-xl sm:text-2xl">
-        {titre}
-      </h2>
-      {children}
-      {lien ? (
-        <Link href={lien.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-noir underline underline-offset-4">
-          {lien.texte}
-          <ChevronRight aria-hidden className="size-4" />
-        </Link>
-      ) : null}
-    </section>
-  );
+function Etat({ ok, oui, non }: { ok: boolean; oui: string; non: string }) {
+  return <span className={`etat ${ok ? "etat-vert" : "etat-orange"}`}>{ok ? oui : non}</span>;
 }
 
 /** Anneau « femmes / hommes » avec les nombres et pourcentages ; chaque ligne ouvre la liste filtrée. */
@@ -73,7 +61,7 @@ function Repartition({ femmes, hommes, nonRenseigne }: { femmes: number; hommes:
           })}
         </svg>
         <p className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="titre-charte text-4xl !leading-none">{total}</span>
+          <span className="titre-simple text-4xl">{total}</span>
           <span className="text-xs font-semibold">participant{total > 1 ? "s" : ""}</span>
         </p>
       </div>
@@ -106,82 +94,146 @@ function Repartition({ femmes, hommes, nonRenseigne }: { femmes: number; hommes:
 
 /** Tableau de bord de l'administrateur. Lit les données de tous les participants : sous <Suspense>. */
 export async function TableauDeBordAdmin() {
-  const t = await lireTableauDeBord();
+  const [t, personne] = await Promise.all([lireTableauDeBord(), obtenirPersonne()]);
   const p = t.prochaine;
+  const comptes = t.participants + t.administrateurs;
+  const realisees = t.seancesTotal - t.seancesAVenir;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="rounded-[1.25rem] bg-[#0b0b10] p-5 text-white shadow-md sm:p-8" aria-labelledby="titre-tableau">
-        <p className="text-[11px] font-semibold tracking-[0.18em] text-white/70">ADMINISTRATION</p>
-        <h1 id="titre-tableau" className="titre-charte mt-2 text-3xl !leading-[1.05] !text-white sm:text-5xl">
-          Tableau de bord
-        </h1>
-      </section>
+    <div className="flex flex-col gap-5">
+      <TitreDoux
+        titre={`Bonjour ${personne.prenom || personne.email}`}
+        sousTitre="Voici les informations essentielles de votre parcours."
+        action={
+          <Link href="/admin/messages" className="btn btn-principal w-full gap-2 sm:w-auto">
+            <Plus aria-hidden className="size-4" />
+            Nouvelle communication
+          </Link>
+        }
+      />
 
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <li>
-          <Chiffre icone={Users} valeur={t.participants} libelle={t.participants > 1 ? "Participants" : "Participant"} href="/admin/participants" />
-        </li>
-        <li>
-          <Chiffre icone={CalendarDays} valeur={t.seancesAVenir} libelle="Sessions à venir" href="/admin/seances" />
-        </li>
+      <ul className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <li>
           <Chiffre
-            icone={MessageCircle}
-            valeur={t.temoignagesAValider}
-            libelle="Témoignages à valider"
-            href="/admin/temoignages"
-            alerte={t.temoignagesAValider > 0}
+            libelle="Participants"
+            valeur={String(t.participants)}
+            detail={`${comptes} compte${comptes > 1 ? "s" : ""} dont ${t.administrateurs} admin`}
+            href="/admin/participants"
           />
         </li>
         <li>
-          <Chiffre icone={CircleCheck} valeur={t.temoignagesAffiches} libelle="Témoignages affichés" href="/admin/temoignages?onglet=affiches" />
+          <Chiffre
+            libelle="Sessions réalisées"
+            valeur={`${realisees} / ${t.seancesTotal}`}
+            detail={`${t.seancesAVenir} à venir`}
+            href="/admin/seances"
+          />
+        </li>
+        <li>
+          <Chiffre libelle="À valider" valeur={String(t.temoignagesAValider)} detail="Témoignages en attente" href="/admin/temoignages" />
+        </li>
+        <li>
+          <Chiffre
+            libelle="Témoignages publiés"
+            valeur={String(t.temoignagesAffiches)}
+            detail="Partagés aux participants"
+            href="/admin/temoignages?onglet=affiches"
+          />
         </li>
       </ul>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Panneau id="titre-prochaine" titre="Prochaine session" lien={p ? { href: `/admin/seances/${p.id}`, texte: "Préparer la session" } : undefined}>
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <section className={CARTE} aria-labelledby="titre-prochaine">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="titre-prochaine" className="titre-simple text-xl">
+              Prochaine session
+            </h2>
+            {p ? (
+              <span className="etat etat-lilas">
+                Session {p.numero} sur {t.seancesTotal}
+              </span>
+            ) : null}
+          </div>
           {p ? (
-            <div className="mt-3 flex flex-col gap-1.5">
-              <p className="text-base font-semibold text-noir [overflow-wrap:anywhere]">{p.titre}</p>
-              <p className="text-sm font-semibold">{formaterCreneau(p.debut, p.fin)}</p>
-              <p className="flex items-center gap-2 text-sm">
-                <Video aria-hidden className="size-4 shrink-0 text-accent" />
-                {p.avecLien ? "Lien de visioconférence renseigné" : "Lien de visioconférence à ajouter"}
-              </p>
-              <p className="text-sm">
-                {p.documents} document{p.documents > 1 ? "s" : ""} · {p.publie ? "publiée" : "non publiée"}
-              </p>
-            </div>
+            <>
+              <Link href={`/admin/seances/${p.id}`} className="accueil-zone mt-5 flex items-center gap-4 p-4 sm:p-5">
+                <span className="etat-lilas flex w-20 shrink-0 flex-col items-center rounded-2xl py-3">
+                  <span className="text-sm first-letter:uppercase">{partiesDate(p.debut).mois}</span>
+                  <span className="text-4xl font-medium leading-tight">{partiesDate(p.debut).jour.padStart(2, "0")}</span>
+                  <span className="text-xs first-letter:uppercase">{jourSemaine.format(new Date(p.debut))}</span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm text-doux">{formaterJourComplet(p.debut)}</span>
+                  <span className="titre-simple mt-1 block text-xl [overflow-wrap:anywhere]">{p.titre}</span>
+                  <span className="mt-1 block text-doux">{formaterHoraires(p.debut, p.fin)} · En visioconférence</span>
+                </span>
+              </Link>
+              <h3 className="mt-6 text-sm font-semibold text-doux">État de préparation</h3>
+              <dl className="mt-1 divide-y divide-black/10">
+                {[
+                  ["Lien de visioconférence", <Etat key="l" ok={p.avecLien} oui="Disponible" non="À ajouter" />],
+                  [
+                    "Documents",
+                    <span key="d" className="font-semibold text-noir">
+                      {p.documents} document{p.documents > 1 ? "s" : ""}
+                    </span>,
+                  ],
+                  ["Travail préparatoire", <Etat key="t" ok={p.avecTravail} oui="Renseigné" non="À renseigner" />],
+                  ["Visibilité de la session", <Etat key="v" ok={p.publie} oui="Visible par les participants" non="Non publiée" />],
+                ].map(([libelle, valeur]) => (
+                  <div key={String(libelle)} className="flex flex-wrap items-center justify-between gap-2 py-4">
+                    <dt className="text-noir">{libelle}</dt>
+                    <dd>{valeur}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
           ) : (
-            <p className="mt-3 text-sm font-semibold">Aucune session à venir.</p>
+            <p className="mt-4 text-doux">Aucune session à venir.</p>
           )}
-        </Panneau>
+        </section>
 
-        <Panneau
-          id="titre-relire"
-          titre="À relire"
-          lien={t.aRelire.length > 0 ? { href: "/admin/temoignages", texte: "Voir tout" } : undefined}
-        >
-          {t.aRelire.length > 0 ? (
+        <div className="flex flex-col gap-5">
+          <section className={CARTE} aria-labelledby="titre-actions">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="titre-actions" className="titre-simple text-xl">
+                Actions prioritaires
+              </h2>
+              {t.temoignagesAValider > 0 ? <span className="etat etat-orange">{t.temoignagesAValider} à traiter</span> : null}
+            </div>
             <ul className="mt-2 divide-y divide-black/10">
-              {t.aRelire.map((x) => (
-                <li key={x.id} className="py-3">
-                  <p className="text-sm font-semibold text-noir">
-                    {x.nom} <span className="font-normal">· {formaterJourComplet(x.creeLe)}</span>
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-sm [overflow-wrap:anywhere]">« {x.texte} »</p>
+              {[
+                {
+                  titre: "Relire les témoignages",
+                  detail: t.temoignagesAValider > 0 ? "Vérifier avant publication" : "Aucun témoignage en attente",
+                  href: "/admin/temoignages",
+                  bouton: "Traiter",
+                },
+                { titre: "Vérifier les prochaines sessions", detail: "Contenus et liens de visioconférence", href: "/admin/seances", bouton: "Voir" },
+              ].map((x) => (
+                <li key={x.href} className="flex items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <p className="titre-simple">{x.titre}</p>
+                    <p className="mt-1 text-sm text-doux">{x.detail}</p>
+                  </div>
+                  <Link href={x.href} className="bouton-contour shrink-0">
+                    {x.bouton}
+                  </Link>
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="mt-3 text-sm font-semibold">Aucun témoignage en attente.</p>
-          )}
-        </Panneau>
+            {t.seancesTotal > 0 && realisees === 0 ? (
+              <p className="etat-lilas mt-3 rounded-2xl p-4">Le parcours n&apos;a pas encore commencé.</p>
+            ) : null}
+          </section>
 
-        <Panneau id="titre-repartition" titre="Femmes et hommes" lien={{ href: "/admin/participants", texte: "Tous les participants" }}>
-          <Repartition {...t.repartition} />
-        </Panneau>
+          <section className={CARTE} aria-labelledby="titre-repartition">
+            <h2 id="titre-repartition" className="titre-simple text-xl">
+              Femmes et hommes
+            </h2>
+            <Repartition {...t.repartition} />
+          </section>
+        </div>
       </div>
     </div>
   );
@@ -190,15 +242,15 @@ export async function TableauDeBordAdmin() {
 /** Squelette du tableau de bord (mêmes blocs, en gris). */
 export function TableauDeBordChargement() {
   return (
-    <div className="flex flex-col gap-4" role="status" aria-live="polite">
+    <div className="flex flex-col gap-5" role="status" aria-live="polite">
       <span className="sr-only">Chargement du tableau de bord…</span>
-      <div className="h-28 rounded-[1.25rem] bg-black/10 motion-safe:animate-pulse" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="h-20 w-72 max-w-full rounded-2xl bg-black/10 motion-safe:animate-pulse" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-32 rounded-[1.25rem] bg-black/10 motion-safe:animate-pulse" />
+          <div key={i} className="h-40 rounded-[1.5rem] bg-black/10 motion-safe:animate-pulse" />
         ))}
       </div>
-      <div className="h-64 rounded-[1.25rem] bg-black/10 motion-safe:animate-pulse" />
+      <div className="h-96 rounded-[1.5rem] bg-black/10 motion-safe:animate-pulse" />
     </div>
   );
 }

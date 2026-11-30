@@ -24,12 +24,10 @@ function Entree({ t }: { t: MonTemoignage }) {
   return (
     <li className="min-w-0">
       <article className="accueil-carte flex flex-col gap-3 p-4 sm:p-5">
-        <span aria-hidden className="flex size-12 items-center justify-center rounded-[0.9rem] bg-accent-clair text-noir">
-          <Quote className="size-6" strokeWidth={1.75} />
-        </span>
+        <Quote aria-hidden className="size-6 text-accent" strokeWidth={1.75} />
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className="shrink-0">
-            <span aria-hidden className="titre-charte text-2xl !leading-none">
+            <span aria-hidden className="titre-simple text-xl">
               {jour} {mois}
             </span>
             <span className="sr-only">Écrit le {formaterJourComplet(t.creeLe)}</span>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CalendarDays, Download, ExternalLink, FileText, FolderOpen, Link2, Search } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, ArrowLeft, Download, ExternalLink, FileText, Folder, Link2, Search } from "lucide-react";
 
 export type ElementBibliotheque = {
   id: string;
@@ -10,158 +10,115 @@ export type ElementBibliotheque = {
   /** Adresse du lien externe (null pour un fichier : le téléchargement passe par le site). */
   url: string | null;
   sessionId: string;
-  sessionTitre: string;
-  /** Ex. « Session du samedi 9 janvier 2027 » */
-  sessionLibelle: string;
 };
 
-type Format = "tous" | "fichier" | "lien";
+export type SessionBibliotheque = { id: string; numero: number; titre: string };
 
-const FORMATS: { cle: Format; libelle: string }[] = [
-  { cle: "tous", libelle: "Tous les formats" },
-  { cle: "fichier", libelle: "PDF" },
-  { cle: "lien", libelle: "Liens" },
-];
-
-const PASTILLE = "min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition";
-const ACTIVE = "bg-noir text-white";
-const INACTIVE = "border border-black/25 text-noir hover:bg-black/5";
+const minuscules = (t: string) => t.toLocaleLowerCase("fr-FR");
+const supports = (n: number) => `${n} support${n > 1 ? "s" : ""} disponible${n > 1 ? "s" : ""}`;
 
 /**
- * Bibliothèque des ressources : bandeau d'introduction, recherche, filtres en pastilles et grille de cartes.
- * Les données arrivent déjà lues par le serveur : ce composant ne fait que filtrer et afficher.
+ * Ressources par session : un dossier par session, qu'on ouvre pour voir ses documents ; la recherche
+ * montre directement les documents trouvés. Les données arrivent déjà lues par le serveur.
  */
-export function BibliothequeRessources({ elements, erreurFichier }: { elements: ElementBibliotheque[]; erreurFichier: boolean }) {
+export function BibliothequeRessources({
+  sessions,
+  elements,
+  erreurFichier,
+}: {
+  sessions: SessionBibliotheque[];
+  elements: ElementBibliotheque[];
+  erreurFichier: boolean;
+}) {
   const [recherche, setRecherche] = useState("");
-  const [format, setFormat] = useState<Format>("tous");
-  const [sessionChoisie, setSessionChoisie] = useState<string>("tous");
+  const [ouverte, setOuverte] = useState<string | null>(null);
 
-  const sessions = useMemo(() => {
-    const vues = new Map<string, string>();
-    for (const e of elements) vues.set(e.sessionId, e.sessionTitre);
-    return [...vues.entries()].map(([id, titre]) => ({ id, titre }));
-  }, [elements]);
-
-  const requete = recherche.trim().toLocaleLowerCase("fr-FR");
-  const filtres = useMemo(
-    () =>
-      elements.filter((e) => {
-        if (format !== "tous" && e.type !== format) return false;
-        if (sessionChoisie !== "tous" && e.sessionId !== sessionChoisie) return false;
-        if (!requete) return true;
-        return `${e.titre} ${e.sessionTitre}`.toLocaleLowerCase("fr-FR").includes(requete);
-      }),
-    [elements, format, sessionChoisie, requete],
-  );
-  const filtreActif = Boolean(requete) || format !== "tous" || sessionChoisie !== "tous";
+  const requete = minuscules(recherche.trim());
+  const titres = new Map(sessions.map((s) => [s.id, s.titre]));
+  const trouves = requete ? elements.filter((e) => minuscules(`${e.titre} ${titres.get(e.sessionId) ?? ""}`).includes(requete)) : [];
+  const session = sessions.find((s) => s.id === ouverte);
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Bandeau d'introduction */}
-      <section className="overflow-hidden rounded-[1.25rem] bg-[#0b0b10] text-white shadow-md" aria-labelledby="titre-bibliotheque">
-        <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-white/70">MA BIBLIOTHÈQUE</p>
-            <h1 id="titre-bibliotheque" className="titre-charte mt-2 max-w-2xl text-3xl !leading-[1.05] text-white sm:text-5xl">
-              Tout ce qui vous aide à aller plus loin
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
-              Retrouvez ici les documents de vos sessions : PDF à télécharger et liens (Canva…), classés par session.
-            </p>
-          </div>
-          <dl className="grid grid-cols-2 gap-3">
-            <Compteur valeur={elements.length} libelle={elements.length > 1 ? "ressources" : "ressource"} />
-            <Compteur valeur={sessions.length} libelle={sessions.length > 1 ? "sessions" : "session"} />
-          </dl>
-        </div>
-      </section>
-
       {erreurFichier ? (
-        <p role="alert" className="rounded-md bg-orange/15 px-4 py-3 font-semibold text-[#8f3306]">
+        <p role="alert" className="rounded-2xl bg-orange/15 px-4 py-3 font-semibold text-[#8f3306]">
           Ce fichier n&apos;est pas disponible pour le moment. Réessayez plus tard ou prévenez l&apos;équipe.
         </p>
       ) : null}
 
-      {elements.length === 0 ? (
-        <section className="carte flex flex-col items-center gap-3 py-12 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-accent-clair text-noir">
-            <FolderOpen aria-hidden className="size-7" />
-          </span>
-          <h2 className="titre-charte text-2xl">Aucune ressource pour le moment</h2>
-          <p className="max-w-md font-semibold">Les documents de vos sessions (PDF et liens) apparaîtront ici dès qu&apos;ils seront publiés.</p>
-        </section>
+      {/* Un dossier ouvert remplace la liste : on ne voit que son contenu, avec un bouton de retour */}
+      {session ? (
+        <>
+          <button type="button" autoFocus onClick={() => setOuverte(null)} className="bouton-contour w-fit gap-2">
+            <ArrowLeft aria-hidden className="size-4" />
+            Toutes les sessions
+          </button>
+          <section className="accueil-zone p-3 sm:p-5" aria-labelledby="titre-dossier">
+            <div className="px-1 pb-4">
+              <p className="text-sm text-doux">Session {session.numero}</p>
+              <h2 id="titre-dossier" className="titre-simple mt-1 text-xl [overflow-wrap:anywhere]">
+                {session.titre}
+              </h2>
+            </div>
+            <Documents elements={elements.filter((e) => e.sessionId === session.id)} vide="Aucun support pour cette session pour le moment." />
+          </section>
+        </>
       ) : (
         <>
-          {/* Recherche et filtres */}
-          <section className="accueil-carte p-4 sm:p-5" aria-label="Rechercher et filtrer">
-            <label className="relative block">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="titre-simple text-xl">Par session</h2>
+            <label className="relative block w-full sm:w-80">
               <span className="sr-only">Rechercher une ressource</span>
-              <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-texte" />
+              <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-doux" />
               <input
                 type="search"
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Rechercher une ressource…"
-                className="min-h-12 w-full rounded-md border border-black/25 bg-white pl-11 pr-4 text-sm font-semibold text-noir placeholder:font-normal placeholder:text-doux"
+                className="min-h-12 w-full rounded-full border border-black/15 bg-carte pl-11 pr-4 text-base text-noir placeholder:text-doux"
               />
             </label>
-            <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrer par format">
-              {FORMATS.map((f) => (
-                <button key={f.cle} type="button" onClick={() => setFormat(f.cle)} aria-pressed={format === f.cle} className={`${PASTILLE} ${format === f.cle ? ACTIVE : INACTIVE}`}>
-                  {f.libelle}
-                </button>
-              ))}
-            </div>
-            {sessions.length > 1 ? (
-              <div className="mt-3 flex gap-2 overflow-x-auto border-t border-black/10 pt-3 pb-1" role="group" aria-label="Filtrer par session">
-                <button type="button" onClick={() => setSessionChoisie("tous")} aria-pressed={sessionChoisie === "tous"} className={`${PASTILLE} ${sessionChoisie === "tous" ? ACTIVE : INACTIVE}`}>
-                  Toutes les sessions
-                </button>
-                {sessions.map((c) => (
-                  <button key={c.id} type="button" onClick={() => setSessionChoisie(c.id)} aria-pressed={sessionChoisie === c.id} className={`${PASTILLE} max-w-[16rem] truncate ${sessionChoisie === c.id ? ACTIVE : INACTIVE}`}>
-                    {c.titre}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </section>
-
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="titre-charte text-2xl sm:text-3xl" aria-live="polite">
-              {filtres.length} ressource{filtres.length > 1 ? "s" : ""}
-            </h2>
-            {filtreActif ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setRecherche("");
-                  setFormat("tous");
-                  setSessionChoisie("tous");
-                }}
-                className="text-sm font-semibold text-noir underline underline-offset-4"
-              >
-                Réinitialiser
-              </button>
-            ) : null}
           </div>
 
-          {filtres.length > 0 ? (
-            // La clé change avec les filtres : les cartes rejouent leur animation d'entrée
-            <ul key={`${format}|${sessionChoisie}|${requete}`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filtres.map((e, i) => (
-                <li key={e.id} className="entree-cascade min-w-0" style={{ "--i": Math.min(i, 12) } as React.CSSProperties}>
-                  <CarteRessource element={e} />
+          {requete ? (
+            <section className="accueil-zone p-3 sm:p-5" aria-label="Résultats de la recherche">
+              <p className="px-1 pb-3 text-sm text-doux" aria-live="polite">
+                {trouves.length} résultat{trouves.length > 1 ? "s" : ""}
+              </p>
+              <Documents elements={trouves} vide="Aucune ressource trouvée. Modifiez votre recherche." />
+            </section>
+          ) : sessions.length === 0 ? (
+            <p className="accueil-zone p-5 text-doux">Les supports apparaîtront ici dès que les sessions seront publiées.</p>
+          ) : (
+            <ul className="accueil-zone grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-5 xl:grid-cols-3">
+              {sessions.map((s) => (
+                <li key={s.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOuverte(s.id);
+                      window.scrollTo({ top: 0 });
+                    }}
+                    className="accueil-carte carte-bordee carte-survol flex h-full w-full items-center gap-4 p-3 text-left sm:flex-col sm:items-start sm:gap-5 sm:p-5"
+                  >
+                    <span aria-hidden className="pastille-icone shrink-0 bg-accent-clair text-accent">
+                      <Folder className="size-6" strokeWidth={1.5} />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm text-doux">Session {s.numero}</span>
+                      <span className="titre-simple mt-1 text-base [overflow-wrap:anywhere] sm:text-lg">{s.titre}</span>
+                      <span className="mt-1 text-sm text-doux sm:mt-2">{supports(elements.filter((e) => e.sessionId === s.id).length)}</span>
+                    </span>
+                    <span className="ml-auto flex shrink-0 items-center gap-2 text-sm font-semibold text-accent sm:ml-0 sm:mt-auto">
+                      <span className="hidden sm:inline">Ouvrir le dossier</span>
+                      <span aria-hidden className="fleche-ouvrir">
+                        <ChevronRight className="size-5" />
+                      </span>
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : (
-            <section className="carte flex flex-col items-center gap-3 py-12 text-center">
-              <span className="flex size-14 items-center justify-center rounded-full bg-accent-clair text-noir">
-                <Search aria-hidden className="size-7" />
-              </span>
-              <h2 className="titre-charte text-2xl">Aucune ressource trouvée</h2>
-              <p className="max-w-md font-semibold">Modifiez votre recherche ou vos filtres.</p>
-            </section>
           )}
         </>
       )}
@@ -169,55 +126,39 @@ export function BibliothequeRessources({ elements, erreurFichier }: { elements: 
   );
 }
 
-function Compteur({ valeur, libelle }: { valeur: number; libelle: string }) {
-  return (
-    <div className="rounded-lg bg-white/10 p-4">
-      <dd className="titre-charte text-4xl !leading-none text-white">{valeur}</dd>
-      <dt className="mt-1 text-xs font-semibold text-white/70">{libelle}</dt>
-    </div>
-  );
-}
-
-function CarteRessource({ element: e }: { element: ElementBibliotheque }) {
-  const estLien = e.type === "lien" && Boolean(e.url);
-  const Icone = estLien ? Link2 : FileText;
-  // Lien simple, sans préchargement : le téléchargement crée un lien signé de 60 secondes à chaque clic
-  const href = estLien ? e.url! : `/ressources/${e.id}/telecharger`;
+function Documents({ elements, vide }: { elements: ElementBibliotheque[]; vide: string }) {
+  if (elements.length === 0) return <p className="accueil-carte p-5 text-doux">{vide}</p>;
 
   return (
-    <a
-      href={href}
-      target={estLien ? "_blank" : undefined}
-      rel={estLien ? "noopener noreferrer" : undefined}
-      className="carte-survol accueil-carte group flex h-full min-h-[13.5rem] flex-col p-5"
-    >
-      <span className="flex items-start justify-between gap-3">
-        <span
-          aria-hidden
-          className={`flex size-12 items-center justify-center rounded-[0.6rem] text-noir ${"bg-accent-clair"}`}
-        >
-          <Icone className="size-6" strokeWidth={1.75} />
-        </span>
-        {estLien ? (
-          <ExternalLink aria-hidden className="carte-fleche size-4 text-texte" />
-        ) : (
-          <Download aria-hidden className="carte-fleche size-4 text-texte" />
-        )}
-      </span>
-
-      <span className="mt-6 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em]">{estLien ? "Lien (Canva…)" : "PDF à télécharger"}</span>
-        <span className="titre-charte mt-2 block text-xl !leading-tight sm:text-2xl [overflow-wrap:anywhere]">{e.titre}</span>
-        {estLien ? <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span> : null}
-      </span>
-
-      <span className="mt-5 flex items-start gap-2 border-t border-black/10 pt-3 text-xs font-semibold">
-        <CalendarDays aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-        <span className="min-w-0">
-          <span className="block truncate">{e.sessionTitre}</span>
-          <span className="block truncate font-normal">{e.sessionLibelle}</span>
-        </span>
-      </span>
-    </a>
+    <ul className="flex flex-col gap-3">
+      {elements.map((e) => {
+        const estLien = e.type === "lien" && Boolean(e.url);
+        const Icone = estLien ? Link2 : FileText;
+        const Action = estLien ? ExternalLink : Download;
+        return (
+          <li key={e.id}>
+            {/* Lien simple, sans préchargement : le téléchargement crée un lien signé de 60 secondes à chaque clic */}
+            <a
+              href={estLien ? e.url! : `/ressources/${e.id}/telecharger`}
+              target={estLien ? "_blank" : undefined}
+              rel={estLien ? "noopener noreferrer" : undefined}
+              className="accueil-carte carte-bordee carte-survol flex items-center gap-4 p-4"
+            >
+              <span aria-hidden className="pastille-icone shrink-0 bg-accent-clair text-accent">
+                <Icone className="size-6" strokeWidth={1.5} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="titre-simple block [overflow-wrap:anywhere]">{e.titre}</span>
+                <span className="mt-1 block text-sm text-doux">{estLien ? "Lien (Canva…)" : "PDF à télécharger"}</span>
+                {estLien ? <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span> : null}
+              </span>
+              <span aria-hidden className="fleche-ouvrir">
+                <Action className="size-4" />
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

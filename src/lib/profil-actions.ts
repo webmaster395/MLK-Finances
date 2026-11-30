@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cheminPhoto } from "@/lib/auth/profil";
+import { cheminPhoto, verifierProfil } from "@/lib/auth/profil";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export type ResultatPhoto = { ok: boolean; message?: string };
@@ -9,6 +9,29 @@ export type ResultatPhoto = { ok: boolean; message?: string };
 /** Le menu (photo) et la page se mettent à jour. */
 function actualiser() {
   revalidatePath("/", "layout");
+}
+
+export type EtatProfil = { ok?: boolean; message?: string };
+
+/**
+ * Modifie les informations de la personne connectée, et d'elle seule : l'identifiant vient de sa session,
+ * jamais du formulaire. Ni l'adresse e-mail ni le rôle ne changent ici (la base le refuse aussi).
+ */
+export async function modifierProfil(_: EtatProfil, formData: FormData): Promise<EtatProfil> {
+  const texte = (champ: string) => String(formData.get(champ) ?? "").trim();
+  const saisie = { civilite: texte("civilite"), prenom: texte("prenom"), nom: texte("nom"), tranche_age: texte("tranche_age") };
+  const erreur = verifierProfil(saisie);
+  if (erreur) return { message: erreur };
+
+  const supabase = await creerClientServeur();
+  const { data: utilisateur } = await supabase.auth.getUser();
+  if (!utilisateur.user) return { message: "Votre session a expiré. Reconnectez-vous." };
+
+  const { data, error } = await supabase.from("profils").update(saisie).eq("id", utilisateur.user.id).select("id");
+  if (error || !data?.length) return { message: "Impossible d'enregistrer vos informations. Réessayez dans un instant." };
+
+  actualiser();
+  return { ok: true, message: "Vos informations sont enregistrées." };
 }
 
 /**

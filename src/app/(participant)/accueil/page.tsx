@@ -1,30 +1,40 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CadreAccueil } from "@/components/accueil/cadre-accueil";
 import { JourneeAccueil, JourneeAccueilChargement } from "@/components/accueil/journee-accueil";
 import { MessageEquipe, MessageEquipeChargement } from "@/components/accueil/message-equipe";
+import { Salutation, SalutationChargement } from "@/components/accueil/salutation";
 import { TravailAFaire, TravailAFaireChargement } from "@/components/accueil/travail-a-faire";
 
 export const metadata: Metadata = { title: "Accueil" };
 
 /**
- * Accueil : à gauche le déroulé de la prochaine journée ; à droite le message de l'équipe,
- * puis le travail à faire. Chaque bloc lit ses propres données : chacun a son <Suspense>.
+ * Accueil : un grand salut, puis la prochaine session et, à côté, le message de l'équipe et ce qu'il faut préparer.
+ * Chaque bloc lit ses propres données : chacun a son <Suspense>.
  */
 export default function Page() {
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
-      <h1 className="sr-only">Accueil</h1>
-      <Suspense fallback={<JourneeAccueilChargement />}>
-        <JourneeAccueil />
-      </Suspense>
-      <div className="flex flex-col gap-4">
-        <Suspense fallback={<MessageEquipeChargement />}>
-          <MessageEquipe />
+    <CadreAccueil
+      salutation={
+        <Suspense fallback={<SalutationChargement />}>
+          <Salutation />
         </Suspense>
-        <Suspense fallback={<TravailAFaireChargement />}>
-          <TravailAFaire />
+      }
+      session={
+        <Suspense fallback={<JourneeAccueilChargement />}>
+          <JourneeAccueil />
         </Suspense>
-      </div>
-    </div>
+      }
+      aCote={
+        <>
+          <Suspense fallback={<MessageEquipeChargement />}>
+            <MessageEquipe />
+          </Suspense>
+          <Suspense fallback={<TravailAFaireChargement />}>
+            <TravailAFaire />
+          </Suspense>
+        </>
+      }
+    />
   );
 }

@@ -1,9 +1,12 @@
-import { EyeOff, Megaphone } from "lucide-react";
+import { Megaphone, Plus } from "lucide-react";
 import { Champ } from "@/components/auth/champ";
 import { EtatVide } from "@/components/coquille/etat-vide";
+import { TitreDoux } from "@/components/coquille/titre-doux";
 import { creerAnnonce, modifierAnnonce, supprimerAnnonce } from "@/lib/admin/actions";
 import { lireAnnoncesAdmin, type AnnonceAdmin } from "@/lib/donnees/admin";
-import { formaterCreneau } from "@/lib/format";
+import { formaterJourComplet } from "@/lib/format";
+import { Fenetre } from "./fenetre";
+import { FiltresMessages } from "./filtres-messages";
 import { FormulaireAction } from "./formulaire-action";
 
 const CLASSE_CHAMP = "min-h-11 w-full rounded-md border border-black/25 bg-white px-3 text-base font-semibold text-noir";
@@ -35,64 +38,82 @@ function ChampsMessage({ prefixe, annonce }: { prefixe: string; annonce?: Annonc
   );
 }
 
-/** Messages de l'équipe : écrire, modifier, publier / dépublier, supprimer. Sous <Suspense>. */
+/** Messages de l'équipe : un tableau, et une fenêtre pour écrire, modifier, publier ou supprimer. Sous <Suspense>. */
 export async function GestionMessages() {
   const annonces = await lireAnnoncesAdmin();
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-      <div className="flex flex-col gap-3">
-        {annonces.length === 0 ? (
-          <EtatVide icone={Megaphone} titre="Aucun message" texte="Écrivez un premier message avec le formulaire." />
-        ) : (
-          annonces.map((a) => (
-            <details key={a.id} className="accueil-carte group p-5 sm:p-6">
-              <summary className="cursor-pointer list-none">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-semibold text-noir [overflow-wrap:anywhere]">{a.titre || "Sans titre"}</span>
-                  {a.publie ? null : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-black/25 px-2 py-0.5 text-[11px] font-semibold">
-                      <EyeOff aria-hidden className="size-3.5" />
-                      Non publié
-                    </span>
-                  )}
-                </span>
-                <span className="mt-1 block text-xs">Écrit le {formaterCreneau(a.creeLe)}</span>
-                <span className="mt-2 line-clamp-2 block whitespace-pre-line text-sm group-open:hidden">{a.message}</span>
-                <span className="mt-2 inline-block text-xs font-semibold text-noir underline group-open:hidden">Modifier</span>
-              </summary>
-              <div className="mt-4 border-t border-black/10 pt-4">
-                <FormulaireAction action={modifierAnnonce} bouton="Enregistrer">
-                  <input type="hidden" name="id" value={a.id} />
-                  <ChampsMessage prefixe={a.id} annonce={a} />
-                </FormulaireAction>
-                <div className="mt-3 border-t border-black/10 pt-3">
-                  <FormulaireAction
-                    action={supprimerAnnonce}
-                    bouton="Supprimer le message"
-                    enCoursTexte="Suppression…"
-                    style="danger"
-                    afficherSucces={false}
-                    confirmation="Supprimer définitivement ce message ?"
-                  >
-                    <input type="hidden" name="id" value={a.id} />
-                  </FormulaireAction>
-                </div>
-              </div>
-            </details>
-          ))
-        )}
-      </div>
+    <div className="flex flex-col gap-5">
+      <TitreDoux
+        titre="Messages"
+        sousTitre="Communications de l'équipe aux participants."
+        action={
+          <Fenetre
+            titre="Nouveau message"
+            classeBouton="btn btn-principal w-full gap-2 sm:w-auto"
+            bouton={
+              <>
+                <Plus aria-hidden className="size-4" />
+                Nouveau message
+              </>
+            }
+          >
+            <FormulaireAction action={creerAnnonce} bouton="Enregistrer" viderApresSucces>
+              <ChampsMessage prefixe="nouveau" />
+            </FormulaireAction>
+            <p className="text-sm text-doux">Un message publié apparaît sur l&apos;accueil et dans le mégaphone des participants.</p>
+          </Fenetre>
+        }
+      />
 
-      <section className="accueil-carte p-5 sm:p-6" aria-labelledby="titre-nouveau-message">
-        <h2 id="titre-nouveau-message" className="titre-charte mb-3 text-xl sm:text-2xl">
-          Nouveau message
-        </h2>
-        <FormulaireAction action={creerAnnonce} bouton="Envoyer le message" enCoursTexte="Envoi…" viderApresSucces>
-          <ChampsMessage prefixe="nouveau" />
-        </FormulaireAction>
-        <p className="mt-3 text-xs">Le message apparaît sur l&apos;accueil et dans le mégaphone des participants concernés.</p>
-      </section>
+      {annonces.length === 0 ? (
+        <EtatVide icone={Megaphone} titre="Aucun message" texte="Écrivez un premier message avec le bouton « Nouveau message »." />
+      ) : (
+        <FiltresMessages
+          lignes={annonces.map((a) => {
+            const statut = <span className={`etat ${a.publie ? "etat-vert" : "etat-orange"}`}>{a.publie ? "Publié" : "Brouillon"}</span>;
+            const date = formaterJourComplet(a.creeLe);
+            return {
+              publie: a.publie,
+              ligne: (
+                <tr key={a.id}>
+                  <td className="py-4 pl-1 pr-2 sm:pl-4">
+                    <span className="block text-sm text-doux">Équipe MLK</span>
+                    <span className="titre-simple block [overflow-wrap:anywhere]">{a.titre || "Sans titre"}</span>
+                    <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-doux sm:hidden">
+                      {date}
+                      {statut}
+                    </span>
+                  </td>
+                  <td className="hidden px-4 py-4 text-noir sm:table-cell">{date}</td>
+                  <td className="hidden px-4 py-4 sm:table-cell">{statut}</td>
+                  <td className="py-4 pr-1 text-right sm:pr-4">
+                    {/* La clé change après un enregistrement : le formulaire repart des valeurs enregistrées */}
+                    <Fenetre key={`${a.publie}-${a.titre}-${a.message}`} titre="Modifier le message" classeBouton="bouton-contour" bouton="Ouvrir">
+                      <FormulaireAction action={modifierAnnonce} bouton="Enregistrer">
+                        <input type="hidden" name="id" value={a.id} />
+                        <ChampsMessage prefixe={a.id} annonce={a} />
+                      </FormulaireAction>
+                      <div className="border-t border-black/10 pt-3">
+                        <FormulaireAction
+                          action={supprimerAnnonce}
+                          bouton="Supprimer le message"
+                          enCoursTexte="Suppression…"
+                          style="danger"
+                          afficherSucces={false}
+                          confirmation="Supprimer définitivement ce message ?"
+                        >
+                          <input type="hidden" name="id" value={a.id} />
+                        </FormulaireAction>
+                      </div>
+                    </Fenetre>
+                  </td>
+                </tr>
+              ),
+            };
+          })}
+        />
+      )}
     </div>
   );
 }

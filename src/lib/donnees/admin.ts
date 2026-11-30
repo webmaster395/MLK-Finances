@@ -17,11 +17,13 @@ export type TableauDeBord = {
   participants: number;
   /** Répartition des participants selon la civilité. */
   repartition: { femmes: number; hommes: number; nonRenseigne: number };
+  administrateurs: number;
+  seancesTotal: number;
   seancesAVenir: number;
   temoignagesAValider: number;
   temoignagesAffiches: number;
   /** La première session qui n'est pas terminée (null s'il n'y en a plus). */
-  prochaine: { id: string; titre: string; debut: string; fin: string | null; avecLien: boolean; publie: boolean; documents: number } | null;
+  prochaine: { id: string; titre: string; debut: string; fin: string | null; avecLien: boolean; avecTravail: boolean; publie: boolean; documents: number; numero: number } | null;
   /** Les derniers témoignages partagés qui attendent une validation. */
   aRelire: { id: string; nom: string; texte: string; creeLe: string }[];
 };
@@ -33,9 +35,9 @@ export async function lireTableauDeBord(): Promise<TableauDeBord> {
   const supabase = await creerClientServeur();
   const maintenant = Date.now();
 
-  const [participants, seances, attente, affiches] = await Promise.all([
+  const [participants, seances, attente, affiches, admins] = await Promise.all([
     supabase.from("profils").select("civilite").eq("role", "participant"),
-    supabase.from("sessions").select("id, titre, debut, fin, lien_visio, publie, ressources(count)").order("debut"),
+    supabase.from("sessions").select("id, titre, debut, fin, lien_visio, travaux_avant, publie, ressources(count)").order("debut"),
     supabase
       .from("temoignages")
       .select("id, nom_affiche, texte, cree_le", { count: "exact" })
@@ -44,6 +46,7 @@ export async function lireTableauDeBord(): Promise<TableauDeBord> {
       .order("cree_le", { ascending: false })
       .limit(3),
     supabase.from("temoignages").select("id", { count: "exact", head: true }).eq("valide", true),
+    supabase.from("profils").select("id", { count: "exact", head: true }).eq("role", "admin"),
   ]);
 
   const liste = participants.data ?? [];
@@ -56,6 +59,8 @@ export async function lireTableauDeBord(): Promise<TableauDeBord> {
       hommes: liste.filter((p) => p.civilite === "monsieur").length,
       nonRenseigne: liste.filter((p) => p.civilite !== "madame" && p.civilite !== "monsieur").length,
     },
+    administrateurs: admins.count ?? 0,
+    seancesTotal: seances.data?.length ?? 0,
     seancesAVenir: aVenir.length,
     temoignagesAValider: attente.count ?? 0,
     temoignagesAffiches: affiches.count ?? 0,
@@ -66,6 +71,8 @@ export async function lireTableauDeBord(): Promise<TableauDeBord> {
           debut: suivante.debut,
           fin: suivante.fin,
           avecLien: Boolean(suivante.lien_visio),
+          avecTravail: suivante.travaux_avant.trim().length > 0,
+          numero: (seances.data ?? []).indexOf(suivante) + 1,
           publie: suivante.publie,
           documents: suivante.ressources[0]?.count ?? 0,
         }
@@ -346,7 +353,7 @@ export type TemoignageAdmin = {
   creeLe: string;
 };
 
-export type OngletTemoignages = "a-valider" | "affiches";
+export type OngletTemoignages = "a-valider" | "affiches" | "tous";
 
 export type PageTemoignages = {
   temoignages: TemoignageAdmin[];
@@ -364,7 +371,7 @@ export const TEMOIGNAGES_PAR_PAGE = 20;
 
 /**
  * Une page de témoignages partagés (jamais les notes privées), du plus récent au plus ancien,
- * dans l'onglet « à valider » ou « affichés ».
+ * dans l'onglet « à valider », « publiés » ou « tous ».
  */
 export async function lireTemoignagesAdmin(
   onglet: OngletTemoignages = "a-valider",
@@ -383,7 +390,7 @@ export async function lireTemoignagesAdmin(
   const [attente, publies] = await Promise.all([compter(false), compter(true)]);
   const aValider = attente.count ?? 0;
   const affiches = publies.count ?? 0;
-  const total = onglet === "affiches" ? affiches : aValider;
+  const total = onglet === "affiches" ? affiches : onglet === "tous" ? affiches + aValider : aValider;
   const pages = Math.max(1, Math.ceil(total / TEMOIGNAGES_PAR_PAGE));
   const page = Math.min(Math.max(1, pageDemandee), pages);
   const debut = (page - 1) * TEMOIGNAGES_PAR_PAGE;
@@ -391,8 +398,8 @@ export async function lireTemoignagesAdmin(
   let requete = supabase
     .from("temoignages")
     .select("id, nom_affiche, texte, valide, photo_path, cree_le, session_id, sessions(titre)")
-    .eq("partage", true)
-    .eq("valide", onglet === "affiches");
+    .eq("partage", true);
+  if (onglet !== "tous") requete = requete.eq("valide", onglet === "affiches");
   if (filtre === "general") requete = requete.is("session_id", null);
   else if (filtre) requete = requete.eq("session_id", filtre);
   const [{ data }, { data: sessions }] = await Promise.all([

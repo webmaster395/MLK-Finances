@@ -6,8 +6,10 @@ export const metadata: Metadata = { title: "Administration" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<TableauDeBordChargement />}>
-      <TableauDeBordAdmin />
-    </Suspense>
+    <div className="page-douce">
+      <Suspense fallback={<TableauDeBordChargement />}>
+        <TableauDeBordAdmin />
+      </Suspense>
+    </div>
   );
 }

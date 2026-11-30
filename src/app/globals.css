@@ -9,10 +9,10 @@
 ------------------------------------------------------------------- */
 @theme {
   /* Palette sobre : bleu-violet doux, noir, blanc, fond lavande très clair (d'après l'image des responsables) */
-  --color-accent: #4953d6; /* assez foncé pour du texte blanc (contraste 5,5 : 1) */
-  --color-accent-clair: #dfe3fd;
+  --color-accent: #5b64c4; /* assez foncé pour du texte blanc (contraste 5,2 : 1) */
+  --color-accent-clair: #e8eafb;
   --color-orange: #e95609; /* uniquement pour les alertes et « à valider » */
-  --color-noir: #0b0b10;
+  --color-noir: #232544;
   --color-texte: #3b3d4f;
   --color-doux: #565a73; /* texte secondaire lisible (jamais de gris pâle pour du texte) */
   --color-fond: #eceefa;
@@ -20,6 +20,9 @@
   --font-logo: var(--font-antonio), "Arial Narrow", sans-serif;
   --font-titre: var(--font-antonio), "Arial Narrow", sans-serif; /* titres condensés (police d'origine) */
   --font-corps: var(--font-poppins), Arial, sans-serif;
+  /* Écriture plus fine : « semibold » (boutons, libellés) vaut 500 au lieu de 600 */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
 }
 
 @layer base {
@@ -45,7 +48,7 @@
   /* Titres condensés en majuscules (police d'origine) */
   .titre-charte {
     font-family: var(--font-titre);
-    font-weight: 700;
+    font-weight: 500;
     text-transform: uppercase;
     line-height: 0.95;
     color: var(--color-noir);
@@ -124,7 +127,7 @@
     padding: 0 1.5rem;
     border-radius: 0.9rem;
     color: #fff;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
     box-shadow: 0 2px 6px rgb(11 11 16 / 0.18);
@@ -136,7 +139,7 @@
   }
   /* Bouton principal : noir, comme « New chat » sur l'image */
   .btn-principal {
-    background: #0b0b10;
+    background: #232544;
   }
   .btn-accent {
     background: var(--color-accent);
@@ -228,6 +231,117 @@
 }
 
 /* ------------------------------------------------------------------
+   Accueil et sessions au style doux (maquettes de Rose Alice) : fond blanc, zone gris très clair,
+   titres en écriture simple, boutons en forme de pilule.
+------------------------------------------------------------------- */
+@layer components {
+  .titre-simple {
+    font-family: var(--font-corps);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--color-noir);
+  }
+  .accueil-zone {
+    border-radius: 1.75rem;
+    background: #f5f5fa;
+  }
+  .page-douce .accueil-carte {
+    border-radius: 1.5rem;
+  }
+  .page-douce .btn {
+    border-radius: 999px;
+  }
+  .bouton-contour {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 1px solid rgb(0 0 0 / 0.14);
+    border-radius: 999px;
+    background: var(--color-carte);
+    font-weight: 500;
+    color: var(--color-noir);
+  }
+  .bouton-contour:hover {
+    border-color: var(--color-accent);
+  }
+  .pastille-icone {
+    display: flex;
+    width: 3.25rem;
+    height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.9rem;
+  }
+  .pastille-verte {
+    background: #e3f6f1;
+    color: #157a66;
+  }
+  /* Boutons en pilule dans les pages au style doux */
+  .page-douce form button[type="submit"] {
+    border-radius: 999px;
+  }
+  .fenetre {
+    margin: auto;
+    width: min(36rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    border-radius: 1.75rem;
+    background: var(--color-carte);
+    color: var(--color-texte);
+  }
+  .fenetre::backdrop {
+    background: rgb(10 10 20 / 0.45);
+  }
+  /* Repère permanent « on peut cliquer ici » : une petite flèche dans un rond */
+  .fleche-ouvrir {
+    display: flex;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: #fff;
+  }
+  /* Pastilles d'état (texte foncé sur fond léger) */
+  .etat {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .etat-vert {
+    background: #e3f6ec;
+    color: #146c43;
+  }
+  .etat-orange {
+    background: #fdeedd;
+    color: #8f3306;
+  }
+  .etat-lilas {
+    background: var(--color-accent-clair);
+    color: #333a8f;
+  }
+  .carte-bordee {
+    border: 1px solid rgb(0 0 0 / 0.1);
+  }
+  /* Une page quittée reste en mémoire, masquée : les deux règles ci-dessous ne regardent que la page affichée */
+  /* Ces pages ont leur propre grand titre : le salut de la bande du haut y est masqué */
+  #espace-connecte:has(.page-douce:not([style*="display: none"])) .salut-entete {
+    display: none;
+  }
+  #espace-connecte:not([data-theme="sombre"]):has(.page-douce:not([style*="display: none"])) {
+    background: #fff;
+  }
+}
+
+/* ------------------------------------------------------------------
    Mode sombre — réservé à l'espace connecté.
    Il s'applique uniquement sous un élément portant data-theme="sombre"
    (le conteneur #espace-connecte). Les pages publiques restent claires.
@@ -243,20 +357,24 @@
     --color-noir: #f3f4fb;
     --color-texte: #d4d6e6;
     --color-doux: #b4b8d0;
-    --color-accent: #6b78f5;
+    --color-accent: #8b93e0;
     --color-fond: #101118;
     --color-carte: #1b1c27;
   }
 }
 
 @layer utilities {
+  /* Les paragraphes (hors pastilles) s'écrivent en normal */
+  p.font-semibold:not(.rounded-full) {
+    font-weight: 400;
+  }
   /* Sur un fond de couleur de la charte, le texte « noir » reste foncé */
   #espace-connecte[data-theme="sombre"] :is(.bg-accent-clair, .bg-orange) {
-    --color-noir: #0b0b10;
+    --color-noir: #232544;
   }
   /* Contraste en sombre : fond bleu-violet plus foncé sous du texte blanc, texte bleu-violet plus clair */
   #espace-connecte[data-theme="sombre"] :is(.bg-accent, .btn-accent) {
-    background-color: #4953d6;
+    background-color: #5b64c4;
   }
   #espace-connecte[data-theme="sombre"] .text-accent {
     color: #9aa5ff;
@@ -286,6 +404,36 @@
   }
   #espace-connecte[data-theme="sombre"] :is(.border-black\/10, .border-black\/15, .border-black\/25) {
     border-color: rgb(255 255 255 / 0.22);
+  }
+  /* Accueil au style doux */
+  #espace-connecte[data-theme="sombre"] .accueil-zone {
+    background: #161722;
+  }
+  #espace-connecte[data-theme="sombre"] .accueil-zone .accueil-carte {
+    background-color: #21222f;
+  }
+  #espace-connecte[data-theme="sombre"] .bouton-contour {
+    border-color: rgb(255 255 255 / 0.22);
+    background: transparent;
+  }
+  #espace-connecte[data-theme="sombre"] .etat-vert {
+    background: rgb(52 168 108 / 0.2);
+    color: #8fe0b4;
+  }
+  #espace-connecte[data-theme="sombre"] .etat-orange {
+    background: rgb(233 86 9 / 0.25);
+    color: #ffb892;
+  }
+  #espace-connecte[data-theme="sombre"] .etat-lilas {
+    background: rgb(139 147 224 / 0.25);
+    color: #c9ceff;
+  }
+  #espace-connecte[data-theme="sombre"] .carte-bordee {
+    border-color: rgb(255 255 255 / 0.14);
+  }
+  /* Icônes sur leur carré clair : bleu-violet foncé pour rester visibles */
+  #espace-connecte[data-theme="sombre"] .pastille-icone.text-accent {
+    color: #333a8f;
   }
   /* Champs de formulaire */
   #espace-connecte[data-theme="sombre"] .bg-white {
